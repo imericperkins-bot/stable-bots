@@ -1,0 +1,35 @@
+name: Build StableBots
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: current
+      - name: Resolve Fabric versions
+        run: |
+          MC=1.21.11
+          YARN=$(curl -s "https://meta.fabricmc.net/v2/versions/yarn/$MC" | jq -r '.[0].version')
+          LOADER=$(curl -s "https://meta.fabricmc.net/v2/versions/loader" | jq -r '[.[] | select(.stable)][0].version')
+          API=$(curl -s "https://api.modrinth.com/v2/project/fabric-api/version?game_versions=%5B%22$MC%22%5D&loaders=%5B%22fabric%22%5D" | jq -r '.[0].version_number')
+          META=$(curl -s "https://maven.fabricmc.net/net/fabricmc/fabric-loom/maven-metadata.xml")
+          LOOM=$(echo "$META" | grep -oP '(?<=<release>)[^<]+' || true)
+          if [ -z "$LOOM" ]; then LOOM=$(echo "$META" | grep -oP '(?<=<latest>)[^<]+'); fi
+          echo "yarn=$YARN loader=$LOADER api=$API loom=$LOOM"
+          printf 'org.gradle.jvmargs=-Xmx2G\nminecraft_version=%s\nyarn_mappings=%s\nloader_version=%s\nloom_version=%s\nfabric_version=%s\nmod_version=1.0.0\n' "$MC" "$YARN" "$LOADER" "$LOOM" "$API" > gradle.properties
+          cat gradle.properties
+      - name: Build
+        run: gradle build --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stablebots-jar
+          path: build/libs/*.jar
