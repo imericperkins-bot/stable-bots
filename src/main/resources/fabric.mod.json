@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "stablebots",
+  "version": "${version}",
+  "name": "StableBots",
+  "description": "Learning, talking, team-coordinating PvP bots.",
+  "environment": "*",
+  "entrypoints": { "main": [ "com.stablebots.StableBotsMod" ] },
+  "mixins": [ "stablebots.mixins.json" ],
+  "depends": { "fabricloader": ">=0.16.0", "minecraft": "~1.21.11", "java": ">=21", "fabric-api": "*" }
+}
